@@ -22,7 +22,7 @@ spec:
         - name: ocir-pull
       containers:
         - name: dashboard
-          image: vcp.ocir.io/axtvnrdemzo7/cf-dashboard:sha-89985a0@sha256:9f9fc646e4175206b63532b24ebe5769a5c3e43c666e95442d1d6ce901421dc9
+          image: vcp.ocir.io/axtvnrdemzo7/cf-dashboard:sha-4bb130b@sha256:b2fce21accac0841d6f32bb5519b0f55543c2c309e1212f2a7513248d183b1d4
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
