@@ -15,6 +15,9 @@
 | `cf-dashboard` | `cf-dashboard` | static build behind nginx on 8080 |
 | `cf-worker-<workflow>` | `cf-worker-<workflow>` | StatefulSet, anti-affinity by node; run folders and pnpm's store on an `nfs-client` volume per pod, so a restarted pod keeps its name and folders (code-factory AD-076). dogfood: 2 replicas, 20 Gi, a Postgres sidecar on `127.0.0.1:5432` for test runs (`CF_TEST_POSTGRES_URL`). pr-assistant: 1 replica, 2 slots, 20 Gi. sdd: 1 replica, 5 Gi |
 
+The three workers are scaled to 0 on purpose (the node is out of RAM); to restore, set `replicas`
+back to dogfood 2, pr-assistant 1, sdd 1.
+
 Image tags are bumped by GitHub Actions after CI passes on `main`: code-factory's `deploy.yml`
 (server, dashboard), and each worker's own repo for `workers/<workflow>/statefulset.yaml`:
 

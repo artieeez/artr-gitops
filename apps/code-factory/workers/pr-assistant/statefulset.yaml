@@ -17,7 +17,7 @@ metadata:
 spec:
   serviceName: cf-worker-pr-assistant
   # dogfood runs 2 (one per node); start with 1 and raise once the nodes have room
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: cf-worker-pr-assistant
