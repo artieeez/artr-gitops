@@ -17,7 +17,7 @@ metadata:
     app: cf-worker-dogfood
 spec:
   serviceName: cf-worker-dogfood
-  replicas: 2
+  replicas: 0
   selector:
     matchLabels:
       app: cf-worker-dogfood
