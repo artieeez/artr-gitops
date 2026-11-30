@@ -53,7 +53,16 @@ spec:
         - name: init-workspace
           image: vcp.ocir.io/axtvnrdemzo7/cf-worker:sha-1778ec7@sha256:d746a517d6e058e866f48876c8e33c4f5f3b3939a0166fcdfd0d4e1c307fbe08
           imagePullPolicy: IfNotPresent
-          command: ["sh", "-c", "mkdir -p /var/cf/data/work /var/cf/data/cache && chown 1000:1000 /var/cf/data/work /var/cf/data/cache"]
+          # the run folders' volume, and ~/.docker: the OCIR login copied into a writable folder
+          # (buildx keeps its state there), when Secret cf-worker-registry exists
+          command:
+            - sh
+            - -c
+            - >-
+              mkdir -p /var/cf/data/work /var/cf/data/cache
+              && chown 1000:1000 /var/cf/data/work /var/cf/data/cache
+              && if [ -f /registry/.dockerconfigjson ]; then cp /registry/.dockerconfigjson /docker-home/config.json; fi
+              && chown -R 1000:1000 /docker-home
           securityContext:
             runAsUser: 0
           resources:
@@ -65,6 +74,11 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/cf/data
+            - name: registry
+              mountPath: /registry
+              readOnly: true
+            - name: docker-home
+              mountPath: /docker-home
       containers:
         - name: worker
           image: vcp.ocir.io/axtvnrdemzo7/cf-worker:sha-1778ec7@sha256:d746a517d6e058e866f48876c8e33c4f5f3b3939a0166fcdfd0d4e1c307fbe08
@@ -116,12 +130,10 @@ spec:
             - name: data
               mountPath: /var/cf/cache
               subPath: cache
-            # the OCIR login deploy-main pushes with (Secret cf-worker-registry,
-            # ./scripts/seal-code-factory.sh registry); optional: the pod starts without it
-            - name: registry
-              mountPath: /home/node/.docker/config.json
-              subPath: .dockerconfigjson
-              readOnly: true
+            # ~/.docker: config.json is the OCIR login deploy-main pushes with (Secret
+            # cf-worker-registry, copied by init-workspace); writable for buildx's state
+            - name: docker-home
+              mountPath: /home/node/.docker
         - name: dind
           image: docker.io/library/docker:28.3.3-dind
           imagePullPolicy: IfNotPresent
@@ -165,6 +177,9 @@ spec:
           secret:
             secretName: cf-worker-registry
             optional: true
+        - name: docker-home
+          emptyDir:
+            sizeLimit: 64Mi
   volumeClaimTemplates:
     - metadata:
         name: data
