@@ -4,7 +4,8 @@
 # deploy (deploy-main) included. Only trusted repos run on the cluster.
 #   worker    tags `playwright` (playwright-cli and headless Chromium) and `docker` (the dind
 #             sidecar below; ci-pr and deploy-main require it). One job at a time
-#             (CF_WORKER_SLOTS=1): a full code-factory test run takes about 4.5 GiB of the pod
+#             (CF_WORKER_SLOTS=1), at most one CPU and 3Gi: code-factory's ci-pr runs one vitest
+#             worker (CF_TEST_WORKERS=1) to fit
 #   dind      the pod's own Docker daemon, privileged, on 127.0.0.1:2375 only (DOCKER_HOST):
 #             the tests' Postgres containers and docker buildx image builds. Its data is on the
 #             node's disk (emptyDir, at most 6Gi; Docker cannot run on the NFS volume), build
@@ -108,24 +109,33 @@ spec:
             # run links in the workflows' Linear and GitHub comments, and the CI check's details
             - name: CF_DASHBOARD_URL
               value: https://factory.artr.com.br
+          # 5 s timeouts and 6 liveness failures: a worker busy with a test run answers late, and a
+          # 1 s timeout killed it mid-run (ci-pr-13, 2026-11-30)
           readinessProbe:
             httpGet:
               path: /ready
               port: health
             periodSeconds: 15
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /health
               port: health
             initialDelaySeconds: 60
             periodSeconds: 30
-            failureThreshold: 4
+            timeoutSeconds: 5
+            failureThreshold: 6
+          # limits that protect the node (ci-pr-13 took both cores of 10.0.1.226 and its page
+          # cache, and the node went NotReady): one core for the worker, half for dind, so the
+          # kubelet and the node's other pods keep the rest; 3Gi, so a runaway test run is
+          # OOM-killed in this container before the node runs short
           resources:
             requests:
               cpu: 250m
               memory: 2Gi
             limits:
-              memory: 4608Mi
+              cpu: 1000m
+              memory: 3Gi
           volumeMounts:
             - name: data
               mountPath: /var/cf/work
@@ -156,12 +166,14 @@ spec:
               command: ["docker", "-H", "unix:///var/run/docker.sock", "info"]
             initialDelaySeconds: 5
             periodSeconds: 15
+            timeoutSeconds: 5
           resources:
             requests:
               cpu: 100m
               memory: 512Mi
             limits:
-              memory: 3Gi
+              cpu: 500m
+              memory: 1Gi
           volumeMounts:
             - name: docker-data
               mountPath: /var/lib/docker
