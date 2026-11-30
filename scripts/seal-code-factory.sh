@@ -5,7 +5,7 @@
 #                      secrets once factory.yaml enables them (LINEAR_*, GITHUB_*)
 #   cf-worker          CF_TOKEN of the generic worker: an access token with Run a worker
 #                      (code-factory AD-120: dashboard > Workers > New worker), registered as
-#                      CF_WORKER_NAME=cluster;
+#                      CF_WORKER_NAME=oci-cluster;
 #                      no GitHub key, the server mints the worker's tokens with the App's (AD-072)
 #   ocir-pull          OCIR pull credentials, copied from coding-box's live Secret
 #   cf-worker-registry the OCIR login the worker pushes images with (code-factory AD-119:
