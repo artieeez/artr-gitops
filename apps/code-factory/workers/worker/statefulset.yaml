@@ -27,6 +27,9 @@ spec:
     metadata:
       labels:
         app: cf-worker
+      annotations:
+        # bumped when Secret cf-worker changes: envFrom is read only when the pod starts
+        code-factory/secret-rev: "2"  # 2: the workflow repos' upload tokens (AD-119)
     spec:
       automountServiceAccountToken: false
       imagePullSecrets:
@@ -57,7 +60,8 @@ spec:
             - name: health
               containerPort: 4500
           envFrom:
-            # CF_WORKER_TOKEN (the worker holds no GitHub key: the server mints tokens, AD-072)
+            # CF_WORKER_TOKEN, and CF_UPLOAD_TOKEN_<NAME> per workflow repo for cf-ci-worker's
+            # release workflow (code-factory AD-119); no GitHub key: the server mints tokens (AD-072)
             - secretRef:
                 name: cf-worker
           env:

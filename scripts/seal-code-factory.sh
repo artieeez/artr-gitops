@@ -4,7 +4,12 @@
 #   cf-server          CF_SECRETS_KEY, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, and the plugin
 #                      secrets once factory.yaml enables them (LINEAR_*, GITHUB_*)
 #   cf-worker          CF_WORKER_TOKEN of the generic worker (Workers page / `cf worker create`);
-#                      no GitHub key, the server mints the worker's tokens with the App's (AD-072)
+#                      no GitHub key, the server mints the worker's tokens with the App's (AD-072).
+#                      Also one CF_UPLOAD_TOKEN_<NAME> per workflow repo, for cf-ci-worker's
+#                      `release` workflow (code-factory AD-119): every live key is kept, and
+#                      WORKER_KEYS_DIR=<dir> adds or replaces CF_UPLOAD_TOKEN_* keys from its
+#                      files (the file's name is the key, its content the value, read by jq,
+#                      never on a command line; other files there are skipped).
 #   ocir-pull          OCIR pull credentials, copied from coding-box's live Secret
 #
 #   ./scripts/seal-code-factory.sh                 all four
@@ -93,10 +98,26 @@ seal_server() {
 }
 
 seal_worker() {
-  local live
+  local live data dir="${WORKER_KEYS_DIR:-}" f k
   live="$(secret_json "$NS" cf-worker)"
-  secret cf-worker "$OUT_DIR/workers/worker" \
-    "CF_WORKER_TOKEN=$(value "$live" CF_WORKER_TOKEN required)"
+  if [ -n "$live" ]; then data="$(jq -c '.data // {}' <<<"$live")"; else data='{}'; fi
+  if ! jq -e 'has("CF_WORKER_TOKEN")' <<<"$data" >/dev/null; then
+    data="$(jq -c --arg v "$(value "" CF_WORKER_TOKEN required)" '. + {CF_WORKER_TOKEN: ($v | @base64)}' <<<"$data")"
+  fi
+  if [ -n "$dir" ]; then
+    [ -d "$dir" ] || die "WORKER_KEYS_DIR $dir is not a directory"
+    for f in "$dir"/CF_UPLOAD_TOKEN_*; do
+      [ -f "$f" ] || continue
+      k="$(basename "$f")"
+      [[ "$k" =~ ^CF_UPLOAD_TOKEN_[A-Z0-9_]{1,40}$ ]] || die "unexpected key file '$k' in $dir"
+      data="$(jq -c --arg k "$k" --rawfile v "$f" '. + {($k): ($v | rtrimstr("\n") | @base64)}' <<<"$data")"
+      echo "key $k from $dir"
+    done
+  fi
+  echo "cf-worker keys: $(jq -r 'keys | join(" ")' <<<"$data")"
+  jq -n --argjson d "$data" \
+    '{apiVersion: "v1", kind: "Secret", type: "Opaque", metadata: {name: "cf-worker", namespace: "code-factory"}, data: $d}' \
+    | seal "$OUT_DIR/workers/worker/cf-worker-sealed.yaml"
 }
 
 seal_ocir() {
