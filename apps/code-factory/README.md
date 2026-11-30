@@ -6,15 +6,16 @@
 `code-factory-workers` (path `workers/`: the generic worker).
 
 Workflows are bundles uploaded to the server, not images: one generic worker, `cf-worker`,
-downloads and runs every workflow but CI. CI (`ci-pr`, `deploy-main`) runs on a worker tagged
-`ci` on the maintainer's Mac, which has Docker (code-factory `deploy/README.md`).
+downloads and runs every workflow, code-factory's CI (`ci-pr`) and deploy (`deploy-main`)
+included: they require the tag `docker`, which the worker pods' dind sidecar provides (code-factory
+`deploy/README.md`). Only trusted repos run here.
 
 | Workload | Image | Notes |
 | --- | --- | --- |
 | `cf-postgres` | `postgres:17.11` | StatefulSet, 5 Gi on `nfs-client` |
 | `cf-server` | `cf-server` | NestJS on 4400; init container runs `prisma migrate deploy`; artifacts on PVC `cf-server-data`; config from env and Secret `cf-server` (no config file, code-factory AD-089) |
 | `cf-dashboard` | `cf-dashboard` | static build behind nginx on 8080 |
-| `cf-worker` | `cf-worker` | StatefulSet, one replica, `cf worker start` with tags `playwright,postgres`, 20 Gi volume for run folders, bundle cache and pnpm's store; a Postgres sidecar for code-factory's test runs. Requests: worker 250m CPU and 1Gi memory (limit 4Gi), sidecar 128Mi (limit 512Mi); the pod at most 4.5Gi. Token from Secret `cf-worker` (`./scripts/seal-code-factory.sh worker`) |
+| `cf-worker` | `cf-worker` | StatefulSet, one replica per node (`replicas: 2`, required pod anti-affinity), `cf worker start` with tags `playwright,docker`, one job at a time; every workflow runs here, code-factory's CI and deploy included (code-factory AD-119). 20 Gi volume per pod for run folders, bundle cache and pnpm's store. A privileged `docker:dind` sidecar, on `127.0.0.1:2375` only, is the pod's Docker (tests' Postgres, image builds), its data on the node's disk (6 Gi at most). Requests: worker 250m CPU and 2Gi (limit 4.5Gi), dind 100m and 512Mi (limit 3Gi). Token from Secret `cf-worker` (`./scripts/seal-code-factory.sh worker`); OCIR login from Secret `cf-worker-registry` (`./scripts/seal-code-factory.sh registry`) |
 
 Image tags are bumped by artieeez/cf-ci-worker's `deploy-main` workflow after a push to
 code-factory's `main`.

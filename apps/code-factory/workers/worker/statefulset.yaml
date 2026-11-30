@@ -1,14 +1,19 @@
-# The generic code-factory worker (code-factory AD-114): `cf worker start` in the cf-worker image.
-# It carries no workflow: it downloads the bundle of each revision it leases, so one worker runs
-# every workflow but CI (ci-pr and deploy-main require the tag `ci` and run on the maintainer's
-# Mac). One replica: the node ran out of memory with the three per-workflow workers (2026-11-28).
-#   worker    tags `playwright` (the image has playwright-cli and headless Chromium) and
-#             `postgres` (the sidecar below); the agents use the server's agent connections
-#   postgres  throwaway Postgres for code-factory's test runs (CF_TEST_POSTGRES_URL), loopback
-#             only, emptyDir with fsync off, like apps/coding-box
-# A StatefulSet with a volume (code-factory AD-076): a restarted pod keeps its name and its run
-# folders, so `affinity: 'required'` runs survive it; the volume also holds the bundle cache
-# (/var/cf/work/.bundles) and pnpm's store. Image tag bumped by artieeez/cf-ci-worker's
+# The generic code-factory worker (code-factory AD-114, AD-119): `cf worker start` in the
+# cf-worker image, one replica per node, all identical. It carries no workflow: it downloads the
+# bundle of each revision it leases, so every workflow runs here, code-factory's CI (ci-pr) and
+# deploy (deploy-main) included. Only trusted repos run on the cluster.
+#   worker    tags `playwright` (playwright-cli and headless Chromium) and `docker` (the dind
+#             sidecar below; ci-pr and deploy-main require it). One job at a time
+#             (CF_WORKER_SLOTS=1): a full code-factory test run takes about 4.5 GiB of the pod
+#   dind      the pod's own Docker daemon, privileged, on 127.0.0.1:2375 only (DOCKER_HOST):
+#             the tests' Postgres containers and docker buildx image builds. Its data is on the
+#             node's disk (emptyDir, at most 6Gi; Docker cannot run on the NFS volume), build
+#             cache trimmed to 3GB
+# A StatefulSet with a volume per pod (code-factory AD-076): a restarted pod keeps its name and
+# its run folders, so `affinity: 'required'` runs survive it; the volume also holds the bundle
+# cache (/var/cf/work/.bundles) and pnpm's store. One pod per node: required anti-affinity, and
+# `replicas` is the node count. `partition` rolls a template change out to cf-worker-1 first;
+# set it to 0 to roll out to cf-worker-0. Image tag bumped by artieeez/cf-ci-worker's
 # deploy-main.
 apiVersion: apps/v1
 kind: StatefulSet
@@ -19,7 +24,11 @@ metadata:
     app: cf-worker
 spec:
   serviceName: cf-worker
-  replicas: 1
+  replicas: 2
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      partition: 1
   selector:
     matchLabels:
       app: cf-worker
@@ -31,6 +40,13 @@ spec:
       automountServiceAccountToken: false
       imagePullSecrets:
         - name: ocir-pull
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: cf-worker
+              topologyKey: kubernetes.io/hostname
       # a unit's agent may run for a while: the worker drains within CF_DRAIN_TIMEOUT_MS (25 s)
       terminationGracePeriodSeconds: 120
       initContainers:
@@ -66,10 +82,13 @@ spec:
             - name: CF_WORKER_NAME
               value: cluster-worker
             - name: CF_WORKER_TAGS
-              value: playwright,postgres
-            - name: CF_TEST_POSTGRES_URL
-              value: postgresql://postgres:postgres@127.0.0.1:5432/postgres
-            # run links in the workflows' Linear and GitHub comments
+              value: playwright,docker
+            - name: CF_WORKER_SLOTS
+              value: "1"
+            # the dind sidecar; not a CF_* name, so a step's commands see it
+            - name: DOCKER_HOST
+              value: tcp://127.0.0.1:2375
+            # run links in the workflows' Linear and GitHub comments, and the CI check's details
             - name: CF_DASHBOARD_URL
               value: https://factory.artr.com.br
           readinessProbe:
@@ -87,9 +106,9 @@ spec:
           resources:
             requests:
               cpu: 250m
-              memory: 1Gi
+              memory: 2Gi
             limits:
-              memory: 4Gi
+              memory: 4608Mi
           volumeMounts:
             - name: data
               mountPath: /var/cf/work
@@ -97,50 +116,55 @@ spec:
             - name: data
               mountPath: /var/cf/cache
               subPath: cache
-        - name: postgres
-          image: docker.io/postgres:17.11
+            # the OCIR login deploy-main pushes with (Secret cf-worker-registry,
+            # ./scripts/seal-code-factory.sh registry); optional: the pod starts without it
+            - name: registry
+              mountPath: /home/node/.docker/config.json
+              subPath: .dockerconfigjson
+              readOnly: true
+        - name: dind
+          image: docker.io/library/docker:28.3.3-dind
           imagePullPolicy: IfNotPresent
+          # `dockerd` first, so the image's entrypoint adds no default host: its default would
+          # also listen on 0.0.0.0:2375, the pod IP, without auth
           args:
-            - -c
-            - listen_addresses=127.0.0.1
-            - -c
-            - max_connections=500
-            - -c
-            - fsync=off
-            - -c
-            - full_page_writes=off
-            - -c
-            - synchronous_commit=off
+            - dockerd
+            - --host=unix:///var/run/docker.sock
+            - --host=tcp://127.0.0.1:2375
           env:
-            - name: POSTGRES_USER
-              value: postgres
-            - name: POSTGRES_PASSWORD
-              value: postgres
-            - name: POSTGRES_INITDB_ARGS
-              value: --locale=C --encoding=UTF8
+            - name: DOCKER_TLS_CERTDIR
+              value: ""
+          securityContext:
+            privileged: true
           readinessProbe:
             exec:
-              command: ["pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+              command: ["docker", "-H", "unix:///var/run/docker.sock", "info"]
             initialDelaySeconds: 5
-            periodSeconds: 10
+            periodSeconds: 15
           resources:
             requests:
-              cpu: 50m
-              memory: 128Mi
-            limits:
+              cpu: 100m
               memory: 512Mi
+            limits:
+              memory: 3Gi
           volumeMounts:
-            - name: postgres-data
-              mountPath: /var/lib/postgresql/data
-            - name: postgres-shm
-              mountPath: /dev/shm
+            - name: docker-data
+              mountPath: /var/lib/docker
+            - name: docker-config
+              mountPath: /etc/docker/daemon.json
+              subPath: daemon.json
+              readOnly: true
       volumes:
-        - name: postgres-data
-          emptyDir: {}
-        - name: postgres-shm
+        - name: docker-data
           emptyDir:
-            medium: Memory
-            sizeLimit: 256Mi
+            sizeLimit: 6Gi
+        - name: docker-config
+          configMap:
+            name: cf-worker-dind
+        - name: registry
+          secret:
+            secretName: cf-worker-registry
+            optional: true
   volumeClaimTemplates:
     - metadata:
         name: data
@@ -150,6 +174,18 @@ spec:
         resources:
           requests:
             storage: 20Gi
+---
+# the dind sidecar's daemon.json: build cache trimmed to 3GB, so it stays inside its 6Gi emptyDir
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cf-worker-dind
+  namespace: code-factory
+  labels:
+    app: cf-worker
+data:
+  daemon.json: |
+    {"builder": {"gc": {"enabled": true, "defaultKeepStorage": "3GB"}}}
 ---
 # the StatefulSet's governing Service (headless; nothing calls the worker)
 apiVersion: v1
