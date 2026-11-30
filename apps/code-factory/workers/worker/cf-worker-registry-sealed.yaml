@@ -1,0 +1,14 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: cf-worker-registry
+  namespace: code-factory
+spec:
+  encryptedData:
+    .dockerconfigjson: AgAt2v2ek73ZrV+qEIZaKtEXvrNye9hVvYhbvpmCxRXlMp2yiacRi8dqCjyIa21LKEr+47/pP3OqgwvqDO17SG44l0bWmunlJIHagFTvJmcAJ+PJJ7DXbjMqtHbR31ZRpJQn+yJ03blWBf/YVA2Bq45vPlEKIIjzc0XOeNGjb/IuV7FF5EhACkBP+lYatAgaonuO6OD7RVABbvz0ZXCsKHrPj5PrYDB6Ivi+XZsYdKMz9sQVBrOfljYCotVh5+/ArCOuEoftGjRT0Bvi7MqRZm9B3G+uJT1/JgwMHidvY+Tz1P7BjdHXYTKCiAw6NdVjOzErpOBYOoZUpbuJ7AAseWE/Hpt/1AkMwMhTkVfYrXBBg24Ra3ilW24GXCyOEfK83HEjj29bQOI6C6UdpJnEW6qMKC2zGHgUVTGGnfLq+jY6i+hQAHPxgb0JohKbmFjv9vK2IdZnY2qgJkk33zvN+m4+yaXydbeJn7HUQx9Qws4/NCKyK8qE9P53xS5NZqjv+pLsimhNx8hW13ctc7awLEjMzjs5eZPpp6KAPfM6hGAir/tHq7+xK3RjsxT6nroVNqyCpVKpPvGvDhKaxiXsa0kL+e4aiRx0owCmOFN8VjHWl0GDNbc9lXFeFym+gCXkQp7yQpyno+jpIpFox4n+ao71E++1kTCD/XhrhE/azV/oMRVIvVA3x/JG4voy+Ziw+/6G3O6JgSbLx6TYSjP3YvmQ2cKcaKU/9wh/oT/86GktQQ8KH4UTM107oUCkAzXIEbdOLwSZSYAXB3cpTWDxi250Sp/Q0tBKv8db8dFr+ZKPnmS+aqVY1iZx+qEhy3ltPGJ49Of85vc3sNUHr8ARCils4Pb7w6TgWn4J
+  template:
+    metadata:
+      name: cf-worker-registry
+      namespace: code-factory
+    type: kubernetes.io/dockerconfigjson
