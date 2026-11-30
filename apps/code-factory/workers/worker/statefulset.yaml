@@ -98,7 +98,7 @@ spec:
             # the worker's name on the Workers page (AD-120): every pod registers as `cluster`, the
             # name its access token was made for
             - name: CF_WORKER_NAME
-              value: cluster
+              value: oci-cluster
             - name: CF_WORKER_TAGS
               value: playwright,docker
             - name: CF_WORKER_SLOTS
