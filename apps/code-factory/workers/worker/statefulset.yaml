@@ -51,7 +51,7 @@ spec:
       terminationGracePeriodSeconds: 120
       initContainers:
         - name: init-workspace
-          image: vcp.ocir.io/axtvnrdemzo7/cf-worker:sha-1778ec7@sha256:d746a517d6e058e866f48876c8e33c4f5f3b3939a0166fcdfd0d4e1c307fbe08
+          image: vcp.ocir.io/axtvnrdemzo7/cf-worker:sha-db1dbff@sha256:67a061da8e2ed8c091dfc6a027028dd31defc91af7c9d4ab830ae9d41651c11f
           imagePullPolicy: IfNotPresent
           # the run folders' volume, and ~/.docker: the OCIR login copied into a writable folder
           # (buildx keeps its state there), when Secret cf-worker-registry exists
@@ -81,7 +81,7 @@ spec:
               mountPath: /docker-home
       containers:
         - name: worker
-          image: vcp.ocir.io/axtvnrdemzo7/cf-worker:sha-1778ec7@sha256:d746a517d6e058e866f48876c8e33c4f5f3b3939a0166fcdfd0d4e1c307fbe08
+          image: vcp.ocir.io/axtvnrdemzo7/cf-worker:sha-db1dbff@sha256:67a061da8e2ed8c091dfc6a027028dd31defc91af7c9d4ab830ae9d41651c11f
           imagePullPolicy: IfNotPresent
           ports:
             - name: health
