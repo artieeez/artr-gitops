@@ -35,7 +35,7 @@ spec:
       terminationGracePeriodSeconds: 120
       initContainers:
         - name: init-workspace
-          image: vcp.ocir.io/axtvnrdemzo7/cf-worker:sha-8f3b28c@sha256:baf3c07e506aea83f96a2a4bf7cacbac79bb647ed4929e736d80b47628be265b
+          image: vcp.ocir.io/axtvnrdemzo7/cf-worker:sha-db1dbff@sha256:67a061da8e2ed8c091dfc6a027028dd31defc91af7c9d4ab830ae9d41651c11f
           imagePullPolicy: IfNotPresent
           command: ["sh", "-c", "mkdir -p /var/cf/data/work /var/cf/data/cache && chown 1000:1000 /var/cf/data/work /var/cf/data/cache"]
           securityContext:
@@ -51,7 +51,7 @@ spec:
               mountPath: /var/cf/data
       containers:
         - name: worker
-          image: vcp.ocir.io/axtvnrdemzo7/cf-worker:sha-8f3b28c@sha256:baf3c07e506aea83f96a2a4bf7cacbac79bb647ed4929e736d80b47628be265b
+          image: vcp.ocir.io/axtvnrdemzo7/cf-worker:sha-db1dbff@sha256:67a061da8e2ed8c091dfc6a027028dd31defc91af7c9d4ab830ae9d41651c11f
           imagePullPolicy: IfNotPresent
           ports:
             - name: health
