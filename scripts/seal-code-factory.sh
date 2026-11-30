@@ -7,10 +7,11 @@
 #                      no GitHub key, the server mints the worker's tokens with the App's (AD-072)
 #   ocir-pull          OCIR pull credentials, copied from coding-box's live Secret
 #   cf-worker-registry the OCIR login the worker pushes images with (code-factory AD-119:
-#                      deploy-main on the cluster), a dockerconfigjson for an OCI user limited to
-#                      cf-server, cf-dashboard and cf-worker. Prompts (hidden) for the user
-#                      (`<namespace>/<user>`) and its auth token; values pass through the
-#                      environment to jq, never a command line. Not part of `all`.
+#                      deploy-main on the cluster), a dockerconfigjson; today the maintainer's own
+#                      login (a user limited to the three image repos is a code-factory BACKLOG
+#                      row). Prompts (hidden) for the user (`<namespace>/<user>`) and its auth
+#                      token, or takes REGISTRY_USER and REGISTRY_TOKEN_CMD; values pass through
+#                      the environment to jq, never a command line. Not part of `all`.
 #
 #   ./scripts/seal-code-factory.sh                 all four
 #   ./scripts/seal-code-factory.sh postgres|server|worker|ocir|registry
@@ -114,8 +115,11 @@ seal_ocir() {
 
 seal_registry() {
   local user token
-  read -r -p "OCIR user (<namespace>/<user>, e.g. axtvnrdemzo7/cf-ci-push): " user </dev/tty
-  read -r -s -p "its auth token: " token </dev/tty; echo >&2
+  # REGISTRY_USER and REGISTRY_TOKEN_CMD (a command that prints the token) skip the prompts
+  user="${REGISTRY_USER:-}"
+  [ -n "$user" ] || read -r -p "OCIR user (<namespace>/<user>, e.g. axtvnrdemzo7/cf-ci-push): " user </dev/tty
+  if [ -n "${REGISTRY_TOKEN_CMD:-}" ]; then token="$(eval "$REGISTRY_TOKEN_CMD")"
+  else read -r -s -p "its auth token: " token </dev/tty; echo >&2; fi
   [ -n "$user" ] && [ -n "$token" ] || die "user and token are required"
   CF_REG_USER="$user" CF_REG_TOKEN="$token" jq -n '
     ($ENV.CF_REG_USER + ":" + $ENV.CF_REG_TOKEN | @base64) as $auth
