@@ -3,8 +3,9 @@
 #   cf-postgres        password + url (DATABASE_URL) for the server's database
 #   cf-server          CF_SECRETS_KEY, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, and the plugin
 #                      secrets once factory.yaml enables them (LINEAR_*, GITHUB_*)
-#   cf-worker          CF_TOKEN of the generic worker: an access token with Run a worker, named
-#                      `cluster` (code-factory AD-120: dashboard > Workers > New worker);
+#   cf-worker          CF_TOKEN of the generic worker: an access token with Run a worker
+#                      (code-factory AD-120: dashboard > Workers > New worker), registered as
+#                      CF_WORKER_NAME=worker;
 #                      no GitHub key, the server mints the worker's tokens with the App's (AD-072)
 #   ocir-pull          OCIR pull credentials, copied from coding-box's live Secret
 #   cf-worker-registry the OCIR login the worker pushes images with (code-factory AD-119:

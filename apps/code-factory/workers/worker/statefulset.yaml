@@ -87,16 +87,17 @@ spec:
             - name: health
               containerPort: 4500
           envFrom:
-            # CF_TOKEN: an access token with Run a worker, named `cluster` (code-factory AD-120);
+            # CF_TOKEN: an access token with Run a worker (code-factory AD-120), made for `worker`;
             # the worker holds no GitHub key: the server mints tokens (AD-072)
             - secretRef:
                 name: cf-worker
           env:
             - name: CF_SERVER
               value: http://cf-server.code-factory.svc.cluster.local:4400
-            # the worker's name on the Workers page (AD-120): every pod registers as `cluster`
+            # the worker's name on the Workers page (AD-120): every pod registers as `worker`, the
+            # name its access token was made for
             - name: CF_WORKER_NAME
-              value: cluster
+              value: worker
             - name: CF_WORKER_TAGS
               value: playwright,docker
             - name: CF_WORKER_SLOTS
