@@ -6,9 +6,14 @@
 #   cf-worker          CF_WORKER_TOKEN of the generic worker (Workers page / `cf worker create`);
 #                      no GitHub key, the server mints the worker's tokens with the App's (AD-072)
 #   ocir-pull          OCIR pull credentials, copied from coding-box's live Secret
+#   cf-release         the release pool (code-factory AD-119): its CF_WORKER_TOKEN and one
+#                      CF_UPLOAD_TOKEN_<NAME> per workflow repo. Keeps every live key;
+#                      RELEASE_KEYS_DIR=<dir> adds or replaces keys from its files (the file's
+#                      name is the key, its content the value, read by jq, never on a command
+#                      line). Not part of `all`.
 #
 #   ./scripts/seal-code-factory.sh                 all four
-#   ./scripts/seal-code-factory.sh postgres|server|worker|ocir
+#   ./scripts/seal-code-factory.sh postgres|server|worker|ocir|release
 #
 # Values come from the live code-factory Secret first, so a re-seal loses nothing. Missing
 # ones are generated (postgres password, CF_SECRETS_KEY) or prompted (hidden); an empty answer
@@ -30,7 +35,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 WHAT="${1:-all}"
-case "$WHAT" in all|postgres|server|worker|ocir) ;; *) die "unknown target '$WHAT' (all|postgres|server|worker|ocir)" ;; esac
+case "$WHAT" in all|postgres|server|worker|ocir|release) ;; *) die "unknown target '$WHAT' (all|postgres|server|worker|ocir|release)" ;; esac
 
 secret_json() { kubectl -n "$1" get secret "$2" -o json 2>/dev/null || true; }
 key_of() { jq -r --arg k "$2" '.data[$k] // empty' <<<"$1" | base64 -d; }
@@ -107,7 +112,29 @@ seal_ocir() {
     | seal "$OUT_DIR/platform/ocir-pull-sealed.yaml"
 }
 
+seal_release() {
+  local live data dir="${RELEASE_KEYS_DIR:-}" f k
+  live="$(secret_json "$NS" cf-release)"
+  if [ -n "$live" ]; then data="$(jq -c '.data // {}' <<<"$live")"; else data='{}'; fi
+  if [ -n "$dir" ]; then
+    [ -d "$dir" ] || die "RELEASE_KEYS_DIR $dir is not a directory"
+    for f in "$dir"/*; do
+      [ -f "$f" ] || continue
+      k="$(basename "$f")"
+      [[ "$k" =~ ^(CF_WORKER_TOKEN|CF_UPLOAD_TOKEN_[A-Z0-9_]{1,40})$ ]] || die "unexpected key file '$k' in $dir"
+      data="$(jq -c --arg k "$k" --rawfile v "$f" '. + {($k): ($v | rtrimstr("\n") | @base64)}' <<<"$data")"
+      echo "key $k from $dir"
+    done
+  fi
+  jq -e 'has("CF_WORKER_TOKEN")' <<<"$data" >/dev/null || die "cf-release needs CF_WORKER_TOKEN, live or in RELEASE_KEYS_DIR"
+  echo "cf-release keys: $(jq -r 'keys | join(" ")' <<<"$data")"
+  jq -n --argjson d "$data" \
+    '{apiVersion: "v1", kind: "Secret", type: "Opaque", metadata: {name: "cf-release", namespace: "code-factory"}, data: $d}' \
+    | seal "$OUT_DIR/workers/release/cf-release-sealed.yaml"
+}
+
 case "$WHAT" in
+  release) seal_release ;;
   all) seal_postgres; seal_server; seal_worker; seal_ocir ;;
   postgres) seal_postgres ;;
   server) seal_server ;;

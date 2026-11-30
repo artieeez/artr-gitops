@@ -3,7 +3,7 @@
 [artieeez/code-factory](https://github.com/artieeez/code-factory) at
 `https://factory.artr.com.br`, one environment. Namespace `code-factory`, two Argo CD apps:
 `code-factory` (path `platform/`: Postgres, server, dashboard, IngressRoute) and
-`code-factory-workers` (path `workers/`: the generic worker).
+`code-factory-workers` (path `workers/`: the generic worker and the release pool).
 
 Workflows are bundles uploaded to the server, not images: one generic worker, `cf-worker`,
 downloads and runs every workflow but CI. CI (`ci-pr`, `deploy-main`) runs on a worker tagged
@@ -15,6 +15,7 @@ downloads and runs every workflow but CI. CI (`ci-pr`, `deploy-main`) runs on a 
 | `cf-server` | `cf-server` | NestJS on 4400; init container runs `prisma migrate deploy`; artifacts on PVC `cf-server-data`; config from env and Secret `cf-server` (no config file, code-factory AD-089) |
 | `cf-dashboard` | `cf-dashboard` | static build behind nginx on 8080 |
 | `cf-worker` | `cf-worker` | StatefulSet, one replica, `cf worker start` with tags `playwright,postgres`, 20 Gi volume for run folders, bundle cache and pnpm's store; a Postgres sidecar for code-factory's test runs. Requests: worker 250m CPU and 1Gi memory (limit 4Gi), sidecar 128Mi (limit 512Mi); the pod at most 4.5Gi. Token from Secret `cf-worker` (`./scripts/seal-code-factory.sh worker`) |
+| `cf-release` | `cf-worker` | StatefulSet, one replica, `cf worker start` with tag `release`, dedicated: runs only cf-ci-worker's `release` workflow (a workflow repo's push to main: checks, then `pnpm push` with that repo's upload token; code-factory AD-119). 5 Gi volume. Requests 50m CPU and 384Mi (limit 1536Mi). Secret `cf-release`: `CF_WORKER_TOKEN` and one `CF_UPLOAD_TOKEN_<NAME>` per repo (`RELEASE_KEYS_DIR=<dir> ./scripts/seal-code-factory.sh release`). The upload tokens live only here: no PR code runs on this pod |
 
 Image tags are bumped by artieeez/cf-ci-worker's `deploy-main` workflow after a push to
 code-factory's `main`.

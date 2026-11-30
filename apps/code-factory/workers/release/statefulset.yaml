@@ -1,0 +1,124 @@
+# The release pool (code-factory AD-119): `cf worker start` in the same cf-worker image as the
+# generic worker, tagged `release` and dedicated, so it runs only artieeez/cf-ci-worker's
+# `release` workflow: a push to a repo's main, its checks, then `pnpm push` of its workflows
+# with that repo's upload token. It runs only commits on main (release refuses any other), and
+# no PR code ever runs here, which is why the upload tokens live here and nowhere else.
+#   Secret cf-release: CF_WORKER_TOKEN and one CF_UPLOAD_TOKEN_<NAME> per repo, each naming
+#   only that repo's workflows; a step's commands never see CF_* names, the release workflow
+#   hands the one its instance names to `pnpm push` as CF_UPLOAD_TOKEN.
+# No agent ever runs here (release never calls one), no Nx remote cache token, no service
+# account token. Small: a release is pnpm install, pnpm check and cf workflow push of a
+# workflow repo. Image tag bumped by artieeez/cf-ci-worker's deploy-main with the generic
+# worker's.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cf-release
+  namespace: code-factory
+  labels:
+    app: cf-release
+spec:
+  serviceName: cf-release
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cf-release
+  template:
+    metadata:
+      labels:
+        app: cf-release
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ocir-pull
+      terminationGracePeriodSeconds: 60
+      initContainers:
+        - name: init-workspace
+          image: vcp.ocir.io/axtvnrdemzo7/cf-worker:sha-1778ec7@sha256:d746a517d6e058e866f48876c8e33c4f5f3b3939a0166fcdfd0d4e1c307fbe08
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "mkdir -p /var/cf/data/work /var/cf/data/cache && chown 1000:1000 /var/cf/data/work /var/cf/data/cache"]
+          securityContext:
+            runAsUser: 0
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/cf/data
+      containers:
+        - name: worker
+          image: vcp.ocir.io/axtvnrdemzo7/cf-worker:sha-1778ec7@sha256:d746a517d6e058e866f48876c8e33c4f5f3b3939a0166fcdfd0d4e1c307fbe08
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: health
+              containerPort: 4500
+          envFrom:
+            # CF_WORKER_TOKEN and CF_UPLOAD_TOKEN_<NAME> (./scripts/seal-code-factory.sh release)
+            - secretRef:
+                name: cf-release
+          env:
+            - name: CF_SERVER
+              value: http://cf-server.code-factory.svc.cluster.local:4400
+            - name: CF_WORKER_NAME
+              value: release-worker
+            - name: CF_WORKER_TAGS
+              value: release
+            - name: CF_WORKER_DEDICATED
+              value: "true"
+            # the run page the check links to
+            - name: CF_DASHBOARD_URL
+              value: https://factory.artr.com.br
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: health
+            periodSeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: health
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests:
+              cpu: 50m
+              memory: 384Mi
+            limits:
+              memory: 1536Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/cf/work
+              subPath: work
+            - name: data
+              mountPath: /var/cf/cache
+              subPath: cache
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: nfs-client
+        resources:
+          requests:
+            storage: 5Gi
+---
+# the StatefulSet's governing Service (headless; nothing calls the worker)
+apiVersion: v1
+kind: Service
+metadata:
+  name: cf-release
+  namespace: code-factory
+  labels:
+    app: cf-release
+spec:
+  clusterIP: None
+  selector:
+    app: cf-release
+  ports:
+    - name: health
+      port: 4500
+      targetPort: health
