@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: cf-worker
+  namespace: code-factory
+spec:
+  encryptedData:
+    CF_WORKER_TOKEN: AgCWHlBCoxlj1EmDuKq3xcEGZ8CsuTAwhQLQm6ymaLV8jy0fLd09IwDSzCxWqMhNyHGTIzClVd9+5kgXlLepjyuM1JCQNPvuI9u6v/2s+D3As6yEI+26UQL68rzUToCTRpdam0QkLLhdAUPh6G5sAsDkW+we01NXPiSsnUmCCePAIeOQ8bXMNj73GhYMJ//5Oz76ztt/e4oZSJvEhZNsVfZ8cHFKSe+UpDZDeuTzGEWGNRQGM3M9LNcMomTyerkLK7Qy1fQjm+T2KE8QCiuKxvDenX4s2kdt226+35Ze+RL6w3uK5CHwHwLjW6814iYKct3NITT1uYyNZcE5DWFRzZO5zZk25ZKKixnvmm7cqiV9/Laoandr/pvVkuyOAbGmHrfYRYcd2TKCAXMWtKO0UmwoWsYd5i/iaQz956k+mt5ORbqOqMTTMP/InTEioLYu4rCqd24nf6XK1g4aNmTJZfb++RanQuuxfsCsomPB9GLiYHTHnd/r9pz3zRLXjiPdoS+Yao/FeKvJF5KypLhiLjPFZqpmIk5h7KBm/x5e3t7fqL3eIqqZ9RqH5BASqtMwBsILOFmsmqxJkswfD+aAmN6w2uhO8X5vCWTFKQj9iMQMdOPK0jUa9eQFirlzh78zNzv+RMJhKe+GTeyrivCOoOTUOMNhWh4cPO3jzTVuQt7QjNrAai3RUWK6yBof48GBGjbbF7gOMBzE9n91iUDltj0Od6AzcQTr39dyqrEkPMLc6Dbwpx+FgBqzNrOqNW8K0g==
+  template:
+    metadata:
+      name: cf-worker
+      namespace: code-factory
