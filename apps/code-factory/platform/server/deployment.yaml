@@ -31,7 +31,7 @@ spec:
         fsGroup: 1000
       initContainers:
         - name: migrate
-          image: vcp.ocir.io/axtvnrdemzo7/cf-server:sha-db1dbff@sha256:cc8ff7faa2657b57bf205b63b58aa70e251898157ee00dd77c6ba08ca59068e5
+          image: vcp.ocir.io/axtvnrdemzo7/cf-server:sha-6155974@sha256:993d47081160c8734af471ed460889cce5bc5fb807f9b8d6cd422eb0375788de
           imagePullPolicy: IfNotPresent
           command: ["node_modules/.bin/prisma", "migrate", "deploy"]
           env:
@@ -42,7 +42,7 @@ spec:
                   key: url
       containers:
         - name: server
-          image: vcp.ocir.io/axtvnrdemzo7/cf-server:sha-db1dbff@sha256:cc8ff7faa2657b57bf205b63b58aa70e251898157ee00dd77c6ba08ca59068e5
+          image: vcp.ocir.io/axtvnrdemzo7/cf-server:sha-6155974@sha256:993d47081160c8734af471ed460889cce5bc5fb807f9b8d6cd422eb0375788de
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
