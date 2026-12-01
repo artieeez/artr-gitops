@@ -28,7 +28,7 @@ spec:
         runAsGroup: 101
       containers:
         - name: dashboard
-          image: vcp.ocir.io/axtvnrdemzo7/cf-playground-dashboard:sha-f146208@sha256:7aef664d1c91492cbe316d566a60b9bf6e6482c02131da136869a6c97c1c8274
+          image: vcp.ocir.io/axtvnrdemzo7/cf-playground-dashboard:sha-980924c@sha256:58af8974f8eaaf401a9e6b9f2bd2ad9b0874808ade323fe2404fec949d93687f
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
