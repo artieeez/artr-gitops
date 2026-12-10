@@ -25,7 +25,7 @@ metadata:
     app: cf-worker
 spec:
   serviceName: cf-worker
-  replicas: 2
+  replicas: 0
   updateStrategy:
     type: RollingUpdate
     rollingUpdate:
