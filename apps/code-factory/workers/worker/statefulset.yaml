@@ -148,7 +148,7 @@ spec:
             - name: docker-home
               mountPath: /home/node/.docker
         - name: dind
-          image: docker.io/library/docker:28.3.3-dind
+          image: docker.io/library/docker:28.5.2-dind
           imagePullPolicy: IfNotPresent
           # `dockerd` first, so the image's entrypoint adds no default host: its default would
           # also listen on 0.0.0.0:2375, the pod IP, without auth
