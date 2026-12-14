@@ -40,13 +40,20 @@ persistentVolumeClaim:
   size: 2Gi
   storageClass: nfs-client
 
-# Empty = chart omits FTLCONF_dns_upstreams so upstreams are editable in the web UI
-# (Settings → DNS). Persists on the PVC below. Chart defaults are Google DNS if left unset.
-DNS1: ""
-DNS2: ""
+# Upstreams are pinned to AdGuard DNS "Family protection": blocks ads, trackers and
+# adult content, and forces safe search. Pi-hole's own gravity lists still apply on top.
+# The chart renders these as FTLCONF_dns_upstreams, which locks Settings → DNS in the
+# web UI — change the upstreams here, not there.
+# https://adguard-dns.io/en/public-dns.html
+DNS1: "94.140.14.15"
+DNS2: "94.140.15.16"
 
 extraEnvVars:
   FTLCONF_dns_listeningMode: "all"
+  # With no admin password, FTL only serves the UI/API for its own names
+  # (IP, pi.hole, hostname, webserver.domain) and answers 403/401 otherwise.
+  # The chart's `virtualHost` only sets VIRTUAL_HOST, which Pi-hole v6 ignores.
+  FTLCONF_webserver_domain: "pihole.artr.com.br"
 
 resources:
   requests:
