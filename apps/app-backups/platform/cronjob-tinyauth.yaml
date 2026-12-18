@@ -31,7 +31,7 @@ spec:
               # bumps the tag/digest pair. Runs as root on purpose: it installs
               # its tools at start (see docs/app-backups.md) and the NFS export
               # is no_root_squash, which is how it reads data dirs owned by other uids.
-              image: public.ecr.aws/amazonlinux/amazonlinux:2023@sha256:3f018977be7a3473a0a473ed105b244b8bdec8683ecb24962f675db23017137b
+              image: public.ecr.aws/amazonlinux/amazonlinux:2023@sha256:9285a494aa14d4abba53a79af576ac2662b2a13a103beba224293707a8fd253d
               imagePullPolicy: IfNotPresent
               command:
                 - /scripts/backup.sh
