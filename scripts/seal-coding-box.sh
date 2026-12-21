@@ -89,6 +89,8 @@ seal_secrets() {
   local live old k v reuse args=()
   live="$(secret_json "$NS" coding-box-secrets)"
   old="$(secret_json hermes hermes-secrets)"
+  # One key today; the loop keeps the reuse/rotate logic ready for more.
+  # shellcheck disable=SC2043
   for k in GH_TOKEN; do
     v="" reuse=1
     case "${ROTATE:-0}" in
