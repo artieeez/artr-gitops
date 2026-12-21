@@ -5,7 +5,7 @@
 
 | Workload | Image | Notes |
 | --- | --- | --- |
-| `hermes` | `nousresearch/hermes-agent:v1.0.8` | public image (Docker Hub), arm64, about 1.4 GB; one replica only |
+| `hermes` | `docker.io/nousresearch/hermes-agent:v1.0.8` | public image (Docker Hub), arm64, about 1.4 GB; one replica only |
 
 ## What lives where
 

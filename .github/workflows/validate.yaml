@@ -34,6 +34,14 @@ jobs:
       # shellcheck is preinstalled on ubuntu-latest.
       - run: git ls-files -z '*.sh' | xargs -0 shellcheck
 
+  image-names:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # CRI-O on the nodes rejects image names without a registry host.
+      - run: scripts/ci-image-names.sh --selftest
+      - run: scripts/ci-image-names.sh
+
   kubeconform:
     runs-on: ubuntu-latest
     steps:
