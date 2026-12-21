@@ -1,0 +1,20 @@
+# hermes.artr.com.br: only the Teams webhook path is routed. Public, no
+# TinyAuth: Microsoft's Bot Framework calls it and Hermes verifies the JWT on
+# every request. /health and everything else stay inside the cluster.
+# TLS: the wildcard cert, copied into this namespace by Reflector (cert-manager/wildcard-certificates.yaml).
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: hermes
+  namespace: hermes
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`hermes.artr.com.br`) && Path(`/api/messages`)
+      kind: Rule
+      services:
+        - name: hermes
+          port: 3978
+  tls:
+    secretName: wildcard-artr-com-br-tls

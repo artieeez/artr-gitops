@@ -1,0 +1,93 @@
+# hermes — Hermes Agent gateway (Nous Research) with the Microsoft Teams
+# platform. Proof of concept. See README.md.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hermes
+  namespace: hermes
+  labels:
+    app: hermes
+spec:
+  # One data dir, one gateway: never scale above 1.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: hermes
+  template:
+    metadata:
+      labels:
+        app: hermes
+    spec:
+      # The agent has a shell tool: keep the Kubernetes API out of reach.
+      automountServiceAccountToken: false
+      # The node with more memory headroom (58% requested vs 69% on 10.0.1.14
+      # when this was added). The NFS volume mounts from either node.
+      nodeSelector:
+        kubernetes.io/hostname: 10.0.1.226
+      initContainers:
+        # Git-owned files into the data volume, every boot.
+        - name: seed
+          image: nousresearch/hermes-agent:v1.0.8
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -e
+              cp /seed/config.yaml /opt/data/config.yaml
+              cp /seed/SOUL.md /opt/data/SOUL.md
+              chown 10000:10000 /opt/data /opt/data/config.yaml /opt/data/SOUL.md
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
+            - name: seed
+              mountPath: /seed
+              readOnly: true
+      containers:
+        - name: gateway
+          # Public image, multi-arch (arm64). The entrypoint (s6) starts as
+          # root and drops to the `hermes` user (UID 10000).
+          image: nousresearch/hermes-agent:v1.0.8
+          imagePullPolicy: IfNotPresent
+          args: ["gateway", "run"]
+          envFrom:
+            # TEAMS_CLIENT_ID, TEAMS_CLIENT_SECRET, TEAMS_TENANT_ID,
+            # TEAMS_ALLOWED_USERS, DEEPSEEK_API_KEY
+            - secretRef:
+                name: hermes-secrets
+          ports:
+            - name: teams
+              containerPort: 3978
+          # First boot scans plugins and takes a couple of minutes; the Teams
+          # listener can also time out once and come back on the retry.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: teams
+            periodSeconds: 10
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: teams
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 1536Mi
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: hermes-data
+        - name: seed
+          configMap:
+            name: hermes-config

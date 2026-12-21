@@ -1,0 +1,16 @@
+# Hermes home (/opt/data): sessions, state.db, memories, skills, logs.
+# Config and identity are re-seeded from the ConfigMap; secrets come from env.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hermes-data
+  namespace: hermes
+  labels:
+    app: hermes
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: nfs-client

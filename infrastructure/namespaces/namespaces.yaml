@@ -63,3 +63,8 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: cf-playground
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hermes

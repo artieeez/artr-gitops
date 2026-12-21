@@ -1,0 +1,37 @@
+# Hermes config, copied into the data volume on every boot by the `seed`
+# initContainer (see deployment.yaml). Git is the source of truth: edits made
+# inside the pod (`hermes config set`) are overwritten on restart. Hermes
+# appends a few bookkeeping keys of its own (_config_version, ...) at runtime.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hermes-config
+  namespace: hermes
+  labels:
+    app: hermes
+data:
+  config.yaml: |
+    # The data volume is NFS: WAL is not crash-safe there.
+    database:
+      journal_mode: "delete"
+    # Key comes from the sealed Secret (DEEPSEEK_API_KEY).
+    model:
+      provider: deepseek
+      default: deepseek-v4-flash
+    # Teams credentials and the user allowlist come from the sealed Secret
+    # (TEAMS_*). DMs answer every message; channels answer only @mentions.
+    platforms:
+      teams:
+        enabled: true
+        require_mention: false
+    # The agent may propose memory and skill writes, but they stay pending
+    # until approved (/memory pending, /skills pending).
+    memory:
+      write_approval: true
+    skills:
+      write_approval: true
+  SOUL.md: |
+    You are Hermes, a proof-of-concept assistant reached through Microsoft Teams.
+    Answer in the language the user writes in (usually Brazilian Portuguese).
+    Be brief and direct. Say plainly when you do not know something.
+    This is a test deployment: do not claim access to any system you cannot actually reach.
