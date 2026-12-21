@@ -40,11 +40,11 @@ CI runs these on every pull request and push to `main` (`.github/workflows/valid
 
 ### Git
 
-**Agents do not commit or push.** The human commits and pushes.
+**Agents never commit or push to `main`.** On any other branch an agent may commit, push and open a pull request. The human merges.
 
-When changes are ready, suggest a commit message (1–2 sentences, focus on why) and list the files to stage. Stop there — do not run `git add`, `git commit`, or `git push`.
+Commit messages: a conventional subject plus 1–2 sentences on why.
 
-This repo is often a Cursor worktree (`~/.cursor/worktrees/artr-gitops/*`); the primary clone is at `~/Documents/sitio/artr-gitops`. ArgoCD deploys from `origin/main` after the human pushes and merges.
+This repo is often a Cursor worktree (`~/.cursor/worktrees/artr-gitops/*`); the primary clone is at `~/Documents/sitio/artr-gitops`. ArgoCD deploys from `origin/main` after the human merges.
 
 ## Markdown lint
 
