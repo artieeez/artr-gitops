@@ -19,6 +19,10 @@ spec:
     metadata:
       labels:
         app: hermes
+      annotations:
+        # Env comes from the Secret and is read only at start: bump this when
+        # hermes-secrets-sealed.yaml changes so the pod restarts.
+        hermes/secrets-rev: "2"
     spec:
       # The agent has a shell tool: keep the Kubernetes API out of reach.
       automountServiceAccountToken: false
