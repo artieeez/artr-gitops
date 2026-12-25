@@ -49,7 +49,7 @@ env:
   NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN }}
 ```
 
-In-cluster workloads such as code-factory workers should use the in-cluster URL. That traffic stays off Traefik.
+In-cluster workloads should use the in-cluster URL. That traffic stays off Traefik.
 
 ## Why not NFS
 

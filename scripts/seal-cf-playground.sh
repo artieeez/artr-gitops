@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # seal-cf-playground.sh — seal the cf-playground namespace's `ocir-pull` image pull Secret,
-# copied from coding-box's live one (the same way seal-code-factory.sh does for code-factory).
+# copied from coding-box's live one.
 #
 #   ./scripts/seal-cf-playground.sh
 #
