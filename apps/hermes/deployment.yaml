@@ -33,7 +33,7 @@ spec:
       initContainers:
         # Git-owned files into the data volume, every boot.
         - name: seed
-          image: docker.io/nousresearch/hermes-agent:v1.0.8
+          image: docker.io/nousresearch/hermes-agent:v1.1.3
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-c"]
           args:
@@ -54,7 +54,7 @@ spec:
         - name: gateway
           # Public image, multi-arch (arm64). The entrypoint (s6) starts as
           # root and drops to the `hermes` user (UID 10000).
-          image: docker.io/nousresearch/hermes-agent:v1.0.8
+          image: docker.io/nousresearch/hermes-agent:v1.1.3
           imagePullPolicy: IfNotPresent
           args: ["gateway", "run"]
           envFrom:
